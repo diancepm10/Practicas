@@ -1,0 +1,26 @@
+[
+  {
+    "radicado": "2-2025-664",
+    "fechaRecepcion": "2025-01-07",
+    "tipo": "Petición",
+    "responsable": "ZULMA",
+    "estado": "CERRADO",
+    "estadoSLA": "CERRADA A TIEMPO"
+  },
+  {
+    "radicado": "2-2025-2948",
+    "fechaRecepcion": "2025-01-23",
+    "tipo": "Queja",
+    "responsable": "DIANA",
+    "estado": "TRASLADO JURIDICA",
+    "estadoSLA": "CERRADA A TIEMPO"
+  },
+  {
+    "radicado": "2-2025-2987",
+    "fechaRecepcion": "2025-01-23",
+    "tipo": "Petición",
+    "responsable": "ANA MARIA",
+    "estado": "CERRADO",
+    "estadoSLA": "CERRADA A TIEMPO"
+  }
+]

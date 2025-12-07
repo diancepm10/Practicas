@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sistema de Gestión PQRS - Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+
+  <!-- DataTables -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css"
+  >
+
+  <!-- Estilos -->
+  <style>
+    body {
+      background-color: #da8080;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .page-title {
+      font-weight: 600;
+    }
+    .card-kpi {
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      background: #82d353;
+      cursor: pointer;
+    }
+    .card-kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      background: #f8b3b3;
+    }
+    .card-kpi.active {
+      outline: 2px solid #2c2b50;
+      background: #09a5b9;
+    }
+    .kpi-value {
+      font-size: 1.9rem;
+      font-weight: 700;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: #777;
+      letter-spacing: .08em;
+    }
+    .chart-container {
+      background: #c1d86d;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      box-shadow: 0 4px 10px rgba(216, 7, 7, 0.06);
+      min-height: 270px;
+    }
+    .filters-box {
+      background: #ec905b;
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+    .badge-sla-atiempo {
+      background-color: #198754;
+    }
+    .badge-sla-pronto {
+      background-color: #ffc107;
+      color: #000;
+    }
+    .badge-sla-vencida {
+      background-color: #ca2d3d;
+    }
+    .badge-sla-cerrada-tiempo {
+      background-color: #0d6efd;
+    }
+    .badge-sla-cerrada-fuera {
+      background-color: #6f42c1;
+    }
+    .badge-sla-nodef {
+      background-color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <header class="mb-4 d-flex justify-content-between align-items-center">
+      <div class="d-flex justify-content-end mb-3">
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoPQRS">
+   <svg width="70" height="70" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="7" y="3" width="10" height="16" rx="2" fill="#388E3C"/>
+  <path d="M14 3V7H18" stroke="white" stroke-width="2"/>
+  <circle cx="16" cy="17" r="3" fill="#4CAF50"/>
+  <path d="M16 15.5V18.5M14.5 17H17.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+ Registrar nuevo PQRS
+  </button>
+      <div>
+        <h1 class="h3 mb-1 page-title">Sistema de Gestión PQRS – Dashboard</h1>
+        <p class="text-muted mb-0">
+          Visualización interactiva del seguimiento de peticiones, quejas, reclamos y sugerencias.
+        </p>
+      </div>
+      <button id="btnLimpiarFiltros" class="btn btn-outline-secondary btn-sm">
+        Limpiar filtros
+      </button>
+    </header>
+<!-- ===================== -->
+<!-- Modal: Nuevo PQRS     -->
+<!-- ===================== -->
+<div class="modal fade" id="modalNuevoPQRS" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="formNuevoPQRS">
+        <div class="modal-header">
+          <h1 class="modal-title">Registrar nuevo caso PQRS</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Campos del formulario -->
+          <div class="row g-3">
+            <!-- Campo 1 -->
+            <div class="col-md-4">
+              <label class="form-label">Radicado No.</label>
+              <input id="npRadicado" type="text" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Fecha de inicio</label>
+              <input id="npFechaInicio" type="date" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Fecha vencimiento</label>
+              <input id="npFechaVenc" type="date" class="form-control form-control-sm" required>
+            </div>
+
+            <!-- Continua con los demás campos... -->
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary btn-sm">
+            Guardar PQRS
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+    <!-- KPIs -->
+    <section class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="card card-kpi p-3 d-flex flex-column justify-content-center" data-kpi="total">
+          <span class="kpi-label">Total PQRS</span>
+          <span id="kpiTotal" class="kpi-value">0</span>
+          <small class="text-muted">Click para quitar filtros</small>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card card-kpi p-3 d-flex flex-column justify-content-center" data-kpi="tramite">
+          <span class="kpi-label">En trámite</span>
+          <span id="kpiEnTramite" class="kpi-value">0</span>
+          <small class="text-muted">Click filtra casos abiertos</small>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card card-kpi p-3 d-flex flex-column justify-content-center" data-kpi="cerradas">
+          <span class="kpi-label">Cerradas</span>
+          <span id="kpiCerradas" class="kpi-value">0</span>
+          <small class="text-muted">Click filtra cerradas</small>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card card-kpi p-3 d-flex flex-column justify-content-center" data-kpi="vencidas">
+          <span class="kpi-label">Vencidas</span>
+          <span id="kpiVencidas" class="kpi-value">0</span>
+          <small class="text-muted">Click filtra vencidas</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtros -->
+    <section class="mb-4">
+      <div class="row g-3 filters-box">
+        <div class="col-md-4">
+          <label for="filtroEstadoSLA" class="form-label mb-1">Filtrar por Estado SLA</label>
+          <select id="filtroEstadoSLA" class="form-select form-select-sm">
+            <option value="">Todos</option>
+            <option value="A TIEMPO">A TIEMPO</option>
+            <option value="PRONTO A VENCER">PRONTO A VENCER</option>
+            <option value="VENCIDA">VENCIDA</option>
+            <option value="CERRADA A TIEMPO">CERRADA A TIEMPO</option>
+            <option value="CERRADA FUERA DE TIEMPO">CERRADA FUERA DE TIEMPO</option>
+            <option value="NO DEFINIDO">NO DEFINIDO</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="filtroResponsable" class="form-label mb-1">Filtrar por Responsable</label>
+          <select id="filtroResponsable" class="form-select form-select-sm">
+            <option value="">Todos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <section class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="chart-container">
+          <h6 class="mb-3">Distribución por Estado SLA</h6>
+          <canvas id="chartEstadoSLA" height="200"></canvas>
+          <small class="text-muted">Tip: haz clic en una barra para filtrar por ese estado.</small>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-container">
+          <h6 class="mb-3">Distribución por Tipo de Trámite</h6>
+          <canvas id="chartTipo" height="200"></canvas>
+          <small class="text-muted">Tip: haz clic en un sector para ver sólo ese tipo.</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla detalle -->
+    <section class="mt-4">
+      <div class="chart-container">
+        <h6 class="mb-3">Detalle de Casos PQRS</h6>
+        <div class="table-responsive">
+          <table id="tablaPQRS" class="table table-striped table-hover table-sm align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Radicado</th>
+                <th>Fecha Recepción</th>
+                <th>Tipo</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th>Estado SLA</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Se llena por JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- JS: Bootstrap + Chart.js + DataTables + lógica -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+
+  <script>
+    // =======================================================
+    // 1) DATOS DE EJEMPLO (usa aquí tu data completa)
+
+  const dataPQRS = [
+  {
+    "ITEM": 1,
+    "RADICADO No.": "44632025 / 3-2025-518",
+    "FECHA DE INICIO": "7/01/2025",
+    "FECHA ASIGNACION": "10/01/2025",
+    "FECHA VENCIMIENTO": "28/01/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA",
+    "RADICADO RESPUESTA": "2-2025-664",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 2,
+    "RADICADO No.": 273372025,
+    "FECHA DE INICIO": "21/01/2025",
+    "FECHA ASIGNACION": "6/02/2025",
+    "FECHA VENCIMIENTO": "22/01/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "DIANA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "TRASLADO JURIDICA",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 3,
+    "RADICADO No.": 293852025,
+    "FECHA DE INICIO": "23/01/2025",
+    "FECHA ASIGNACION": "22/01/2025",
+    "FECHA VENCIMIENTO": "12/02/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-2948",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 4,
+    "RADICADO No.": 825602025,
+    "FECHA DE INICIO": "21/02/2025",
+    "FECHA ASIGNACION": "20/02/2025",
+    "FECHA VENCIMIENTO": "13/03/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA",
+    "RADICADO RESPUESTA": "2-2025-5867",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 5,
+    "RADICADO No.": 1034002025,
+    "FECHA DE INICIO": "5/03/2025",
+    "FECHA ASIGNACION": "6/03/2025",
+    "FECHA VENCIMIENTO": "26/03/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "MABEL",
+    "RADICADO RESPUESTA": "2-2025-6572",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 6,
+    "RADICADO No.": 1034382025,
+    "FECHA DE INICIO": "5/03/2025",
+    "FECHA ASIGNACION": "21/03/2025",
+    "FECHA VENCIMIENTO": "26/03/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-7110",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 7,
+    "RADICADO No.": 1142832025,
+    "FECHA DE INICIO": "10/03/2025",
+    "FECHA ASIGNACION": "19/03/2025",
+    "FECHA VENCIMIENTO": "31/03/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-7449",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 8,
+    "RADICADO No.": 1160212025,
+    "FECHA DE INICIO": "12/03/2025",
+    "FECHA ASIGNACION": "14/03/2025",
+    "FECHA VENCIMIENTO": "2/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-7109",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 9,
+    "RADICADO No.": 1192332025,
+    "FECHA DE INICIO": "12/03/2025",
+    "FECHA ASIGNACION": "12/03/2025",
+    "FECHA VENCIMIENTO": "2/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA",
+    "RADICADO RESPUESTA": "2-2025-7109",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 10,
+    "RADICADO No.": 1244852025,
+    "FECHA DE INICIO": "17/03/2025",
+    "FECHA ASIGNACION": "17/03/2025",
+    "FECHA VENCIMIENTO": "7/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-6951",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 11,
+    "RADICADO No.": 1272972025,
+    "FECHA DE INICIO": "18/03/2025",
+    "FECHA ASIGNACION": "17/03/2025",
+    "FECHA VENCIMIENTO": "8/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-6806",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 12,
+    "RADICADO No.": 1273802025,
+    "FECHA DE INICIO": "18/03/2025",
+    "FECHA ASIGNACION": "18/03/2025",
+    "FECHA VENCIMIENTO": "8/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "JAVIER",
+    "RADICADO RESPUESTA": "2-2025-7111",
+    "ESTADO": "TRASLADO IDRD-VIVIENDA-",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 13,
+    "RADICADO No.": 1320592025,
+    "FECHA DE INICIO": "20/03/2025",
+    "FECHA ASIGNACION": "19/03/2025",
+    "FECHA VENCIMIENTO": "10/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-6806",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 14,
+    "RADICADO No.": 1346502025,
+    "FECHA DE INICIO": "21/03/2025",
+    "FECHA ASIGNACION": "21/03/2025",
+    "FECHA VENCIMIENTO": "11/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-7563",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 15,
+    "RADICADO No.": 1473242025,
+    "FECHA DE INICIO": "28/03/2025",
+    "FECHA ASIGNACION": "2/04/2025",
+    "FECHA VENCIMIENTO": "21/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-8432",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 16,
+    "RADICADO No.": 1608532025,
+    "FECHA DE INICIO": "3/04/2025",
+    "FECHA ASIGNACION": "3/04/2025",
+    "FECHA VENCIMIENTO": "25/04/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA Y JULIANA",
+    "RADICADO RESPUESTA": "2-2025-8432",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 17,
+    "RADICADO No.": 1777502025,
+    "FECHA DE INICIO": "10/04/2025",
+    "FECHA ASIGNACION": "11/04/2025",
+    "FECHA VENCIMIENTO": "5/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-10640",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 18,
+    "RADICADO No.": 1771072025,
+    "FECHA DE INICIO": "11/04/2025",
+    "FECHA ASIGNACION": "10/04/2025",
+    "FECHA VENCIMIENTO": "6/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA / ANAMARIA",
+    "RADICADO RESPUESTA": "2-2025-10641",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 19,
+    "RADICADO No.": "1948242025 / 1-2025-14708",
+    "FECHA DE INICIO": "23/04/2025",
+    "FECHA ASIGNACION": "28/04/2025",
+    "FECHA VENCIMIENTO": "14/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA",
+    "RADICADO RESPUESTA": "2-2025-12271",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 20,
+    "RADICADO No.": 2034332025,
+    "FECHA DE INICIO": "2/05/2025",
+    "FECHA ASIGNACION": "30/04/2025",
+    "FECHA VENCIMIENTO": "15/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "DIANA",
+    "RADICADO RESPUESTA": "CERRADO",
+    "ESTADO": "POR NO COMPETENCIA",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 21,
+    "RADICADO No.": 2139982025,
+    "FECHA DE INICIO": "5/05/2025",
+    "FECHA ASIGNACION": "6/05/2025",
+    "FECHA VENCIMIENTO": "23/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-12343",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 22,
+    "RADICADO No.": 2119682025,
+    "FECHA DE INICIO": "5/05/2025",
+    "FECHA ASIGNACION": "5/05/2025",
+    "FECHA VENCIMIENTO": "23/05/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-12691",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 23,
+    "RADICADO No.": 2295192025,
+    "FECHA DE INICIO": "13/05/2025",
+    "FECHA ASIGNACION": "14/05/2025",
+    "FECHA VENCIMIENTO": "3/06/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 24,
+    "RADICADO No.": 2329712025,
+    "FECHA DE INICIO": "14/05/2025",
+    "FECHA ASIGNACION": "15/05/2025",
+    "FECHA VENCIMIENTO": "4/06/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 25,
+    "RADICADO No.": 3357222025,
+    "FECHA DE INICIO": "9/07/2025",
+    "FECHA ASIGNACION": "9/07/2025",
+    "FECHA VENCIMIENTO": "11/07/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 26,
+    "RADICADO No.": 3487562025,
+    "FECHA DE INICIO": "28/07/2025",
+    "FECHA ASIGNACION": "30/07/2025",
+    "FECHA VENCIMIENTO": "19/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-20698",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 27,
+    "RADICADO No.": 3798272025,
+    "FECHA DE INICIO": "5/08/2025",
+    "FECHA ASIGNACION": "5/08/2025",
+    "FECHA VENCIMIENTO": "27/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA / DANIEL",
+    "RADICADO RESPUESTA": "2025-22327",
+    "ESTADO": "PRORROGA / CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 28,
+    "RADICADO No.": 3803372025,
+    "FECHA DE INICIO": "1/08/2025",
+    "FECHA ASIGNACION": "4/08/2025",
+    "FECHA VENCIMIENTO": "25/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA / DANIEL",
+    "RADICADO RESPUESTA": "2025-22327",
+    "ESTADO": "PRORROGA / CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 29,
+    "RADICADO No.": 3810062025,
+    "FECHA DE INICIO": "1/08/2025",
+    "FECHA ASIGNACION": "5/08/2025",
+    "FECHA VENCIMIENTO": "15/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA / DANIEL",
+    "RADICADO RESPUESTA": "2025-22327",
+    "ESTADO": "PRORROGA / CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 30,
+    "RADICADO No.": 3817552025,
+    "FECHA DE INICIO": "31/07/2025",
+    "FECHA ASIGNACION": "5/08/2025",
+    "FECHA VENCIMIENTO": "22/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-21049",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 31,
+    "RADICADO No.": 3720872025,
+    "FECHA DE INICIO": "29/07/2025",
+    "FECHA ASIGNACION": "10/08/2025",
+    "FECHA VENCIMIENTO": "20/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "proRROGA",
+    "ESTADO": "proRROGA",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 32,
+    "RADICADO No.": "3864012025 /1-2025-30467 -1-2025-29511  - 2-2025-20364",
+    "FECHA DE INICIO": "5/08/2025",
+    "FECHA ASIGNACION": "8/08/2025",
+    "FECHA VENCIMIENTO": "27/08/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-21654",
+    "ESTADO": "proRROGA",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 33,
+    "RADICADO No.": 4047712025,
+    "FECHA DE INICIO": "13/08/2025",
+    "FECHA ASIGNACION": "14/08/2025",
+    "FECHA VENCIMIENTO": "3/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-22474",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 34,
+    "RADICADO No.": 4107102025,
+    "FECHA DE INICIO": "19/08/2025",
+    "FECHA ASIGNACION": "15/08/2025",
+    "FECHA VENCIMIENTO": "8/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ZULMA",
+    "RADICADO RESPUESTA": "2-2025-21731",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 35,
+    "RADICADO No.": 4271302025,
+    "FECHA DE INICIO": "25/08/2025",
+    "FECHA ASIGNACION": "25/08/2025",
+    "FECHA VENCIMIENTO": "12/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-24339",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 38,
+    "RADICADO No.": 4511392025,
+    "FECHA DE INICIO": "3/09/2025",
+    "FECHA ASIGNACION": "3/09/2025",
+    "FECHA VENCIMIENTO": "15/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-24340",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 39,
+    "RADICADO No.": 4532472025,
+    "FECHA DE INICIO": "3/09/2025",
+    "FECHA ASIGNACION": "4/09/2025",
+    "FECHA VENCIMIENTO": "23/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-25095",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 40,
+    "RADICADO No.": 4546302025,
+    "FECHA DE INICIO": "4/09/2025",
+    "FECHA ASIGNACION": "5/09/2025",
+    "FECHA VENCIMIENTO": "24/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-24894",
+    "ESTADO": "CERRADO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 41,
+    "RADICADO No.": 4565032025,
+    "FECHA DE INICIO": "3/09/2025",
+    "FECHA ASIGNACION": "4/09/2025",
+    "FECHA VENCIMIENTO": "23/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-24439",
+    "ESTADO": "CERRADO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 42,
+    "RADICADO No.": 4529832025,
+    "FECHA DE INICIO": "5/09/2025",
+    "FECHA ASIGNACION": "10/09/2025",
+    "FECHA VENCIMIENTO": "18/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "SEBASTIAN / ZULMA / JULIANA",
+    "RADICADO RESPUESTA": "2-2025-25098",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 43,
+    "RADICADO No.": 4688252025,
+    "FECHA DE INICIO": "8/09/2025",
+    "FECHA ASIGNACION": "10/09/2025",
+    "FECHA VENCIMIENTO": "26/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 44,
+    "RADICADO No.": 4550062025,
+    "FECHA DE INICIO": "11/09/2025",
+    "FECHA ASIGNACION": "11/09/2025",
+    "FECHA VENCIMIENTO": "1/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 45,
+    "RADICADO No.": 4692002025,
+    "FECHA DE INICIO": "10/09/2025",
+    "FECHA ASIGNACION": "11/09/2025",
+    "FECHA VENCIMIENTO": "30/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 46,
+    "RADICADO No.": 4565072025,
+    "FECHA DE INICIO": "3/09/2025",
+    "FECHA ASIGNACION": "11/09/2025",
+    "FECHA VENCIMIENTO": "23/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-25092",
+    "ESTADO": "CERRADO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 47,
+    "RADICADO No.": 4737482025,
+    "FECHA DE INICIO": "10/09/2025",
+    "FECHA ASIGNACION": "16/09/2025",
+    "FECHA VENCIMIENTO": "30/09/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 48,
+    "RADICADO No.": 4839752025,
+    "FECHA DE INICIO": "16/09/2025",
+    "FECHA ASIGNACION": "16/09/2025",
+    "FECHA VENCIMIENTO": "6/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 50,
+    "RADICADO No.": 5322872025,
+    "FECHA DE INICIO": "6/10/2025",
+    "FECHA ASIGNACION": "7/10/2025",
+    "FECHA VENCIMIENTO": "27/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+  {
+    "ITEM": 51,
+    "RADICADO No.": 5231572025,
+    "FECHA DE INICIO": "2/10/2025",
+    "FECHA ASIGNACION": "7/10/2025",
+    "FECHA VENCIMIENTO": "23/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Sugerencia",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "Rechazada"
+  },
+  {
+    "ITEM": 52,
+    "RADICADO No.": 5105472025,
+    "FECHA DE INICIO": "24/09/2025",
+    "FECHA ASIGNACION": "8/10/2025",
+    "FECHA VENCIMIENTO": "15/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "2-2025-27729",
+    "ESTADO": "CERRADO",
+    "TIPO": "Peticion",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Alta",
+    "ESTADO2": "Abierta"
+  },
+  {
+    "ITEM": 53,
+    "RADICADO No.": 5333602025,
+    "FECHA DE INICIO": "3/10/2025",
+    "FECHA ASIGNACION": "6/10/2025",
+    "FECHA VENCIMIENTO": "24/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Queja",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Media",
+    "ESTADO2": "En progreso"
+  },
+  {
+    "ITEM": 54,
+    "RADICADO No.": 5445932025,
+    "FECHA DE INICIO": "10/10/2025",
+    "FECHA ASIGNACION": "10/10/2025",
+    "FECHA VENCIMIENTO": "24/10/2025",
+    "TRAMITE": "Se remite a los responsables",
+    "RESPONSABLE": "ANA MARIA",
+    "RADICADO RESPUESTA": "N/A",
+    "ESTADO": "ABIERTO",
+    "TIPO": "Reclamo",
+    "AREA": "BTE WEB",
+    "PRIORIDAD": "Baja",
+    "ESTADO2": "Cerrada"
+  },
+];
+// ==========================================================
+// VALIDACIÓN DEL FORMULARIO NUEVO PQRS (Bootstrap + custom)
+// ==========================================================
+
+(function () {
+  'use strict';
+
+  const form = document.getElementById('formNuevoPQRS');
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault(); // evitamos submit normal
+    event.stopPropagation();
+
+    // Activar estilos de validación Bootstrap
+    form.classList.add('was-validated');
+
+    // Si NO es válido → no seguimos
+    if (!form.checkValidity()) {
+      return;
+    }
+
+    // ========= VALIDACIÓN PERSONALIZADA ========= //
+
+    // 1) Fechas
+    const fechaInicio = document.getElementById("npFechaInicio").value;
+    const fechaVenc = document.getElementById("npFechaVenc").value;
+
+    if (fechaVenc < fechaInicio) {
+      alert("⚠️ La fecha de vencimiento NO puede ser menor a la fecha de inicio.");
+      return;
+    }
+
+    // 2) Radicado — evitar valores vacíos o duplicados
+    const rad = document.getElementById("npRadicado").value.trim();
+    if (!rad) {
+      alert("⚠️ El número de radicado no puede estar vacío.");
+      return;
+    }
+
+    const existe = rawDataPQRS.some(r => r["RADICADO No."] == rad);
+    if (existe) {
+      alert("⚠️ El radicado ya existe. Por favor verifica.");
+      return;
+    }
+
+    // ========= SI TODO ESTÁ OK, ARMAMOS EL OBJETO ========= //
+
+    const nuevo = {
+      "ITEM": rawDataPQRS.length + 1,
+      "RADICADO No.": rad,
+      "FECHA DE INICIO": fechaInicio.split("-").reverse().join("/"),
+      "FECHA ASIGNACION": fechaInicio.split("-").reverse().join("/"),
+      "FECHA VENCIMIENTO": fechaVenc.split("-").reverse().join("/"),
+      "TRAMITE": "Se remite a los responsables",
+      "RESPONSABLE": document.getElementById("npResponsable")?.value || "",
+      "RADICADO RESPUESTA": "N/A",
+      "ESTADO": "ABIERTO",
+      "TIPO": document.getElementById("npTipo")?.value || "Peticion",
+      "AREA": "BTE WEB",
+      "PRIORIDAD": "Media",
+      "ESTADO2": "En progreso"
+    };
+
+    // Insertamos en el sistema
+    agregarRegistroPQRS(nuevo);
+
+    // Limpiar formulario visualmente
+    form.reset();
+    form.classList.remove('was-validated');
+
+    // Cerrar modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById("modalNuevoPQRS"));
+    modal.hide();
+
+    alert("✅ PQRS registrado con éxito.");
+  });
+
+})();
+
+    // ============================================
+    // 2. Helper: parsear fechas dd/mm/yyyy
+    // ============================================
+    function isoToDDMMYYYY(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+  function parseDate(dateString) {
+  if (!dateString) return null;
+  const parts = dateString.split("/");
+  if (parts.length === 3) {
+    const d = Number.parseInt(parts[0], 10);
+    const m = Number.parseInt(parts[1], 10);
+    const y = Number.parseInt(parts[2], 10);
+    return new Date(y, m - 1, d);
+  }
+  return null;
+
+}
+
+    // ============================================
+    // 3. Preprocesar datos y calcular estadoSLA
+    // ============================================
+    function preprocessData(data) {
+      const now = new Date();
+      const resultado = [];
+
+      for (const item of data) {
+        let estadoSLA = "NO DEFINIDO";
+        const fechaVencimiento = parseDate(item["FECHA VENCIMIENTO"]);
+        const estadoOriginal = (item.ESTADO || "").toUpperCase();
+
+        if (estadoOriginal.includes("CERRADO")) {
+          if (fechaVencimiento && now > fechaVencimiento) {
+            estadoSLA = "CERRADA FUERA DE TIEMPO";
+          } else {
+            estadoSLA = "CERRADA A TIEMPO";
+          }
+        } else if (fechaVencimiento) {
+          const diffMs = fechaVencimiento.getTime() - now.getTime();
+          const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+          if (diffDays < 0) {
+            estadoSLA = "VENCIDA";
+          } else if (diffDays <= 5) {
+            estadoSLA = "PRONTO A VENCER";
+          } else {
+            estadoSLA = "A TIEMPO";
+          }
+        }
+
+        resultado.push({
+          ...item,
+          radicado: item["RADICADO No."],
+          fechaRecepcion: item["FECHA DE INICIO"],
+          tipo: item["TIPO"],
+          responsable: item["RESPONSABLE"],
+          estado: item["ESTADO"],
+          estadoSLA: estadoSLA
+        });
+      }
+
+      return resultado;
+    }
+
+    let rawDataPQRS = dataPQRS.slice();
+let processedDataPQRS = preprocessData(rawDataPQRS);
+
+function agregarRegistroPQRS(itemOriginal) {
+  rawDataPQRS.push(itemOriginal);
+  processedDataPQRS = preprocessData(rawDataPQRS);
+  cargarFiltroResponsables();   // actualiza combo de responsables
+  refrescarDashboard();         // vuelve a dibujar KPIs, gráficos y tabla
+}
+
+    // ============================================
+    // 4. Variables globales
+    // ============================================
+    let tablaDT;
+    let chartEstadoSLA;
+    let chartTipo;
+    let filtroTipoDesdeGrafica = ""; // para doughnut
+
+    // ============================================
+    // 5. Filtros
+    // ============================================
+    function getFiltros() {
+      const estado = document.getElementById("filtroEstadoSLA").value;
+      const responsable = document.getElementById("filtroResponsable").value;
+      return { estado, responsable, tipo: filtroTipoDesdeGrafica };
+    }
+
+    function filtrarDatos() {
+      const { estado, responsable, tipo } = getFiltros();
+      const filtrados = [];
+
+      for (const item of processedDataPQRS) {
+        let ok = true;
+        if (estado && item.estadoSLA !== estado) ok = false;
+        if (responsable && item.responsable !== responsable) ok = false;
+        if (tipo && item.tipo !== tipo) ok = false;
+        if (ok) filtrados.push(item);
+      }
+      return filtrados;
+    }
+
+    // ============================================
+    // 6. KPIs
+    // ============================================
+    function actualizarKPIs(datos) {
+      const total = datos.length;
+      let enTramite = 0;
+      let cerradas = 0;
+      let vencidas = 0;
+
+      for (const d of datos) {
+        if (!d.estadoSLA.startsWith("CERRADA") && d.estado !== "POR NO COMPETENCIA") {
+          enTramite++;
+        }
+        if (d.estadoSLA.startsWith("CERRADA")) {
+          cerradas++;
+        }
+        if (d.estadoSLA === "VENCIDA" && !d.estadoSLA.startsWith("CERRADA")) {
+          vencidas++;
+        }
+      }
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiEnTramite").textContent = enTramite;
+      document.getElementById("kpiCerradas").textContent = cerradas;
+      document.getElementById("kpiVencidas").textContent = vencidas;
+    }
+
+    // ============================================
+    // 7. Agrupar y gráficas
+    // ============================================
+    function agruparPorCampo(datos, campo) {
+      const mapa = {};
+      for (const d of datos) {
+        const clave = d[campo] || "No definido";
+        if (!mapa[clave]) mapa[clave] = 0;
+        mapa[clave]++;
+      }
+      return {
+        etiquetas: Object.keys(mapa),
+        valores: Object.values(mapa)
+      };
+    }
+
+    function actualizarGraficos(datos) {
+      const ctxEstado = document.getElementById("chartEstadoSLA").getContext("2d");
+      const ctxTipo = document.getElementById("chartTipo").getContext("2d");
+
+      const agrupEstado = agruparPorCampo(datos, "estadoSLA");
+      const agrupTipo = agruparPorCampo(datos, "tipo");
+
+      if (chartEstadoSLA) chartEstadoSLA.destroy();
+      if (chartTipo) chartTipo.destroy();
+
+      chartEstadoSLA = new Chart(ctxEstado, {
+        type: "bar",
+        data: {
+          labels: agrupEstado.etiquetas,
+          datasets: [{
+            label: "Casos",
+            data: agrupEstado.valores,
+            backgroundColor: "rgba(54,162,235,.6)",
+            borderColor: "rgba(54,162,235,1)",
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          },
+          onClick: (evt, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const estadoSeleccionado = agrupEstado.etiquetas[index];
+              document.getElementById("filtroEstadoSLA").value = estadoSeleccionado;
+              refrescarDashboard();
+            }
+          }
+        }
+      });
+
+      chartTipo = new Chart(ctxTipo, {
+        type: "doughnut",
+        data: {
+          labels: agrupTipo.etiquetas,
+          datasets: [{
+            label: "Casos",
+            data: agrupTipo.valores,
+            backgroundColor: [
+              "rgba(255,99,132,.6)",
+              "rgba(54,162,235,.6)",
+              "rgba(255,206,86,.6)",
+              "rgba(75,192,192,.6)",
+              "rgba(153,102,255,.6)"
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "right" } },
+          onClick: (evt, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const tipoSeleccionado = agrupTipo.etiquetas[index];
+              // toggle
+              filtroTipoDesdeGrafica = (filtroTipoDesdeGrafica === tipoSeleccionado) ? "" : tipoSeleccionado;
+              refrescarDashboard();
+            }
+          }
+        }
+      });
+    }
+
+    // ============================================
+    // 8. Tabla (DataTables)
+    // ============================================
+    function getBadgeClase(estadoSLA) {
+      switch (estadoSLA) {
+        case "A TIEMPO": return "badge-sla-atiempo";
+        case "PRONTO A VENCER": return "badge-sla-pronto";
+        case "VENCIDA": return "badge-sla-vencida";
+        case "CERRADA A TIEMPO": return "badge-sla-cerrada-tiempo";
+        case "CERRADA FUERA DE TIEMPO": return "badge-sla-cerrada-fuera";
+        default: return "badge-sla-nodef";
+      }
+    }
+
+    function poblarTabla(datos) {
+      const tbody = document.querySelector("#tablaPQRS tbody");
+      tbody.innerHTML = "";
+
+      for (const d of datos) {
+        const tr = document.createElement("tr");
+        const claseBadge = getBadgeClase(d.estadoSLA);
+        tr.innerHTML = `
+          <td>${d.radicado}</td>
+          <td>${d.fechaRecepcion}</td>
+          <td>${d.tipo}</td>
+          <td>${d.responsable}</td>
+          <td>${d.estado}</td>
+          <td><span class="badge ${claseBadge}">${d.estadoSLA}</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      if (tablaDT) {
+        tablaDT.destroy();
+      }
+
+      tablaDT = $("#tablaPQRS").DataTable({
+        pageLength: 5,
+        lengthChange: false,
+        language: {
+          url: "https://cdn.datatables.net/plug-ins/1.13.8/i18n/es-ES.json"
+        },
+        destroy: true
+      });
+    }
+
+    // ============================================
+    // 9. Filtro de Responsables
+    // ============================================
+    function cargarFiltroResponsables() {
+      const select = document.getElementById("filtroResponsable");
+      select.innerHTML = '<option value="">Todos</option>';
+
+      const lista = [];
+      for (const d of processedDataPQRS) {
+        if (d.responsable && !lista.includes(d.responsable)) {
+          lista.push(d.responsable);
+        }
+      }
+      lista.sort();
+
+      for (const r of lista) {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        select.appendChild(opt);
+      }
+    }
+
+    // ============================================
+    // 10. Refrescar dashboard + init
+    // ============================================
+    function refrescarDashboard() {
+      const datosFiltrados = filtrarDatos();
+      actualizarKPIs(datosFiltrados);
+      actualizarGraficos(datosFiltrados);
+      poblarTabla(datosFiltrados);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      cargarFiltroResponsables();
+      refrescarDashboard();
+
+      document
+        .getElementById("filtroEstadoSLA")
+        .addEventListener("change", () => {
+          refrescarDashboard();
+        });
+
+      document
+        .getElementById("filtroResponsable")
+        .addEventListener("change", () => {
+          refrescarDashboard();
+        });
+
+      // Botón limpiar filtros
+      document.getElementById("btnLimpiarFiltros").addEventListener("click", () => {
+        document.getElementById("filtroEstadoSLA").value = "";
+        document.getElementById("filtroResponsable").value = "";
+        filtroTipoDesdeGrafica = "";
+        document.querySelectorAll(".card-kpi").forEach(c => c.classList.remove("active"));
+        refrescarDashboard();
+      });
+
+      // Click en KPIs
+      document.querySelectorAll(".card-kpi").forEach(card => {
+        card.addEventListener("click", () => {
+          const tipo = card.dataset.kpi;
+
+          document.querySelectorAll(".card-kpi").forEach(c => c.classList.remove("active"));
+          card.classList.add("active");
+
+          if (tipo === "total") {
+            document.getElementById("filtroEstadoSLA").value = "";
+          } else if (tipo === "tramite") {
+            document.getElementById("filtroEstadoSLA").value = "";
+          } else if (tipo === "cerradas") {
+            document.getElementById("filtroEstadoSLA").value = "CERRADA A TIEMPO";
+          } else if (tipo === "vencidas") {
+            document.getElementById("filtroEstadoSLA").value = "VENCIDA";
+          }
+          refrescarDashboard();
+        });
+      });
+    });
+  </script>
+</body>
+</html>

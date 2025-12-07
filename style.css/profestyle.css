@@ -1,0 +1,72 @@
+/* Fondo general */
+body {
+  background-color: #f4f6f9; /* Gris claro */
+  font-family: 'Arial', sans-serif;
+}
+
+/* Estilo de las tarjetas de KPI */
+.card-kpi {
+  border-radius: 1rem;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  background-color: #ffffff;
+}
+
+/* Títulos y valores de los KPIs */
+.kpi-label {
+  font-size: 0.85rem;
+  color: #6c757d; /* Gris oscuro */
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #007bff; /* Azul institucional */
+}
+
+/* Botones de filtro */
+.form-select {
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+/* Estilo de las gráficas */
+.chart-container {
+  background-color: #d84747;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 2px 6px rgba(53, 121, 198, 0.15);
+}
+
+/* Tabla de PQRS */
+table {
+  font-size: 0.9rem;
+}
+
+table th {
+  background-color: #f8f9fa;
+  color: #007bff;
+}
+
+table tbody tr:nth-child(even) {
+  background-color: #f8f9fa;
+}
+
+/* Mejorar los botones */
+button {
+  background-color: #007bff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  color: #ffffff;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #0056b3;
+}
+
+button:focus {
+  outline: none;
+}
